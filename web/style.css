@@ -5,6 +5,7 @@
   --text: #16181d;
   --muted: #4a4f5a;
   --line: #8a909c;
+  --meter: #5b616d; /* neutral gray: a full bar must not look like approval */
   --accent: #1d4ed8;
   --on-accent: #ffffff;
   --soft: #e8eefc;
@@ -19,6 +20,7 @@
     --text: #f2f3f5;
     --muted: #c3c7cf;
     --line: #7d8492;
+    --meter: #b4bac4;
     --accent: #93b4ff;
     --on-accent: #0b1222;
     --soft: #222b3d;
@@ -195,7 +197,7 @@ h1:focus-visible {
 .bar-fill {
   height: 100%;
   width: 0;
-  background: var(--accent);
+  background: var(--meter);
 }
 
 /* Answers */
