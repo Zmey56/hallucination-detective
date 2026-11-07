@@ -273,3 +273,22 @@ func TestRoutingErrorsAreJSON(t *testing.T) {
 		})
 	}
 }
+
+// An oversized body must get 413 and close the connection, so the client
+// does not send the rest of the body on a connection the server reuses.
+func TestOversizedBodyClosesConnection(t *testing.T) {
+	_, ts := setup(t)
+	body := `{"verdict":"mistake","evidence":"` + strings.Repeat("a", 5000) + `"}`
+	resp, err := ts.Client().Post(ts.URL+"/api/claims/claim-time/verdict", "application/json", strings.NewReader(body))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusRequestEntityTooLarge {
+		t.Errorf("status = %d, want 413", resp.StatusCode)
+	}
+	// The client moves "Connection: close" from the header to resp.Close.
+	if !resp.Close {
+		t.Error("response has no \"Connection: close\"")
+	}
+}

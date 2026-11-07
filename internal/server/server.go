@@ -102,7 +102,7 @@ func (s *server) getHint(w http.ResponseWriter, r *http.Request) {
 
 func (s *server) postVerdict(w http.ResponseWriter, r *http.Request) {
 	var req verdictRequest
-	if err := decodeBody(w, r, &req); err != nil {
+	if err := decodeBody(r, &req); err != nil {
 		var tooBig *http.MaxBytesError
 		if errors.As(err, &tooBig) {
 			writeError(w, http.StatusRequestEntityTooLarge, "request body is too large")
@@ -127,14 +127,18 @@ func (s *server) postVerdict(w http.ResponseWriter, r *http.Request) {
 }
 
 // jsonErrors turns the mux's plain-text 404 and 405 replies into JSON, so
-// all API errors look the same. Only /api/ and /healthz are touched, so other
-// pages served from the same mux later keep the normal replies.
+// all API errors look the same. It also limits API request bodies to 4 KB.
+// Only /api/ and /healthz are touched, so other pages served from the same
+// mux later keep the normal replies.
 func jsonErrors(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if !strings.HasPrefix(r.URL.Path, "/api/") && r.URL.Path != "/healthz" {
 			next.ServeHTTP(w, r)
 			return
 		}
+		// The limit gets the original writer, not the wrapper: net/http can
+		// then close the connection after a 413.
+		r.Body = http.MaxBytesReader(w, r.Body, maxBodyBytes)
 		next.ServeHTTP(&jsonErrorWriter{ResponseWriter: w}, r)
 	})
 }
@@ -174,9 +178,10 @@ func (w *jsonErrorWriter) Unwrap() http.ResponseWriter {
 	return w.ResponseWriter
 }
 
-// decodeBody reads exactly one JSON object from a body of at most 4 KB.
-func decodeBody(w http.ResponseWriter, r *http.Request, v any) error {
-	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxBodyBytes))
+// decodeBody reads exactly one JSON object from the request body.
+// The 4 KB limit is set by jsonErrors.
+func decodeBody(r *http.Request, v any) error {
+	dec := json.NewDecoder(r.Body)
 	dec.DisallowUnknownFields()
 	if err := dec.Decode(v); err != nil {
 		return err
