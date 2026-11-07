@@ -11,7 +11,7 @@ import (
 
 	"github.com/Zmey56/hallucination-detective/cases"
 	"github.com/Zmey56/hallucination-detective/detective"
-	"github.com/Zmey56/hallucination-detective/server"
+	"github.com/Zmey56/hallucination-detective/internal/server"
 )
 
 func setup(t *testing.T) (*detective.Case, *httptest.Server) {

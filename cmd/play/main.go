@@ -42,7 +42,7 @@ func run(in io.Reader, out io.Writer, caseName string) error {
 		score += points
 	}
 
-	fmt.Fprintf(out, "\nCase closed. Score: %d of %d.\n", score, 2*len(c.Claims))
+	fmt.Fprintf(out, "\nCase closed. Score: %d of %d.\n", score, c.MaxScore())
 	fmt.Fprintln(out, "Remember: a confident answer is not the same as a correct one.")
 	return nil
 }

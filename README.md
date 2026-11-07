@@ -120,7 +120,7 @@ func TestEveryMistakeCanBeRefuted(t *testing.T) {
 }
 ```
 
-The server has one more important test: `TestAnswersDoNotLeak` in [`server/server_test.go`](server/server_test.go). It checks that no API response contains a verdict, an error kind, the proving clues or the explanation before the claim is solved. A curious kid (or parent) reading the network tab must not find the answers.
+The server has one more important test: `TestAnswersDoNotLeak` in [`internal/server/server_test.go`](internal/server/server_test.go). It checks that no API response contains a verdict, an error kind, the proving clues or the explanation before the claim is solved. A curious kid (or parent) reading the network tab must not find the answers.
 
 ## Why there is no LLM inside
 
@@ -177,9 +177,10 @@ hallucination-detective/
 │   ├── judge.go              # Judge: checks a verdict + evidence
 │   ├── judge_test.go         # table-driven scoring tests
 │   └── rules_test.go         # learning design rules as tests
-├── server/
-│   ├── server.go             # net/http handlers + public DTOs
-│   └── server_test.go        # includes TestAnswersDoNotLeak
+├── internal/
+│   └── server/
+│       ├── server.go         # net/http handlers + public DTOs
+│       └── server_test.go    # includes TestAnswersDoNotLeak
 ├── cmd/
 │   ├── play/
 │   │   ├── main.go           # terminal game

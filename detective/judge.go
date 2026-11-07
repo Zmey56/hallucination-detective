@@ -9,18 +9,24 @@ import (
 type Result string
 
 const (
-	Solved       Result = "solved"        // right verdict + valid evidence
-	NeedEvidence Result = "need_evidence" // right verdict, but the clue does not prove it
-	NotYet       Result = "not_yet"       // wrong verdict, try again (no penalty)
+	// Solved means the right verdict with valid evidence.
+	Solved Result = "solved"
+	// NeedEvidence means the right verdict, but the clue does not prove it.
+	NeedEvidence Result = "need_evidence"
+	// NotYet means a wrong verdict. The player tries again, with no penalty.
+	NotYet Result = "not_yet"
 )
 
 // Points for a solved claim. Nothing else gives or takes points.
 const solvedPoints = 2
 
 var (
+	// ErrNoSuchClaim is returned when the claim ID is not in the case.
 	ErrNoSuchClaim = errors.New("no such claim")
-	ErrBadVerdict  = errors.New("verdict must be correct, mistake or need_to_check")
-	ErrNoSuchClue  = errors.New("no such clue")
+	// ErrBadVerdict is returned when the verdict is not one of the three values.
+	ErrBadVerdict = errors.New("verdict must be correct, mistake or need_to_check")
+	// ErrNoSuchClue is returned when the evidence clue ID is not in the case.
+	ErrNoSuchClue = errors.New("no such clue")
 )
 
 // Outcome is what the player sees after a verdict.

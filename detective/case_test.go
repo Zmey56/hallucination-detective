@@ -42,6 +42,8 @@ func TestValidateRejectsBrokenCases(t *testing.T) {
 		{"empty intro", func(c *Case) { c.Intro = "" }, "empty intro"},
 		{"no clues", func(c *Case) { c.Clues = nil }, "no clues"},
 		{"no claims", func(c *Case) { c.Claims = nil }, "no claims"},
+		{"empty clue id", func(c *Case) { c.Clues[1].ID = "" }, "clue #2: empty id"},
+		{"empty claim id", func(c *Case) { c.Claims[2].ID = "" }, "claim #3: empty id"},
 		{"duplicate clue", func(c *Case) { c.Clues[1].ID = "clue-a" }, `clue "clue-a": duplicate`},
 		{"duplicate claim", func(c *Case) { c.Claims[1].ID = "claim-m" }, `claim "claim-m": duplicate`},
 		{"bad verdict", func(c *Case) { c.Claims[2].Verdict = "maybe" }, `claim "claim-n": invalid verdict`},
@@ -82,6 +84,12 @@ func TestValidateReportsAllProblems(t *testing.T) {
 		if err == nil || !strings.Contains(err.Error(), want) {
 			t.Errorf("Validate() = %v, want it to mention %q", err, want)
 		}
+	}
+}
+
+func TestMaxScore(t *testing.T) {
+	if got, want := validCase().MaxScore(), 3*solvedPoints; got != want {
+		t.Errorf("MaxScore() = %d, want %d", got, want)
 	}
 }
 

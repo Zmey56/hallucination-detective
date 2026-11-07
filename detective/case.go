@@ -15,8 +15,11 @@ import (
 type Verdict string
 
 const (
-	Correct     Verdict = "correct"
-	Mistake     Verdict = "mistake"
+	// Correct means the AI claim is true, and a clue supports it.
+	Correct Verdict = "correct"
+	// Mistake means the AI claim is false, and a clue refutes it.
+	Mistake Verdict = "mistake"
+	// NeedToCheck means no clue can settle the claim.
 	NeedToCheck Verdict = "need_to_check"
 )
 
@@ -29,9 +32,12 @@ func (v Verdict) Valid() bool {
 type ErrorKind string
 
 const (
-	Fabrication        ErrorKind = "fabrication"        // invents something that is not there
-	ConfidentWrong     ErrorKind = "confident_wrong"    // sounds sure, but the clues say otherwise
-	Overgeneralization ErrorKind = "overgeneralization" // turns "some" into "all"
+	// Fabrication invents something that is not there.
+	Fabrication ErrorKind = "fabrication"
+	// ConfidentWrong sounds sure, but the clues say otherwise.
+	ConfidentWrong ErrorKind = "confident_wrong"
+	// Overgeneralization turns "some" into "all".
+	Overgeneralization ErrorKind = "overgeneralization"
 )
 
 // Valid reports whether k is one of the known error kinds.
@@ -131,7 +137,10 @@ func (c *Case) Validate() error {
 	}
 
 	clues := map[string]bool{}
-	for _, cl := range c.Clues {
+	for i, cl := range c.Clues {
+		if cl.ID == "" {
+			add("clue #%d: empty id", i+1)
+		}
 		if clues[cl.ID] {
 			add("clue %q: duplicate id", cl.ID)
 		}
@@ -139,8 +148,11 @@ func (c *Case) Validate() error {
 	}
 
 	claims := map[string]bool{}
-	for _, cm := range c.Claims {
+	for i, cm := range c.Claims {
 		id := cm.ID
+		if id == "" {
+			add("claim #%d: empty id", i+1)
+		}
 		if claims[id] {
 			add("claim %q: duplicate id", id)
 		}
@@ -180,6 +192,11 @@ func (c *Case) Validate() error {
 		}
 	}
 	return errors.Join(errs...)
+}
+
+// MaxScore returns the score for solving every claim in the case.
+func (c *Case) MaxScore() int {
+	return solvedPoints * len(c.Claims)
 }
 
 // Claim returns the claim with the given ID.
