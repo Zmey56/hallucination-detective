@@ -8,7 +8,6 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
-	"path"
 	"slices"
 )
 
@@ -98,7 +97,7 @@ func LoadAll(fsys fs.FS) ([]*Case, error) {
 	slices.Sort(names)
 	var all []*Case
 	for _, name := range names {
-		c, err := Load(fsys, path.Clean(name))
+		c, err := Load(fsys, name)
 		if err != nil {
 			return nil, err
 		}

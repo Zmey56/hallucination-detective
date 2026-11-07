@@ -1,0 +1,75 @@
+{
+  "id": "lost-shell",
+  "title": "The Lost Shell",
+  "intro": "Pip the hermit crab left a spare shell by the big rock. Now it is gone. SWARM, the AI helper, has looked at the data. SWARM is fast. But SWARM can make mistakes. Check every claim with the clues.",
+  "clues": [
+    { "id": "clue-photo", "title": "Beach camera photo", "text": "Photo taken at 7:00 in the morning. The shell is next to the big rock." },
+    { "id": "clue-map", "title": "Beach map", "text": "The beach has a big rock, a pier and a tide pool. There is no lighthouse." },
+    { "id": "clue-tracks", "title": "Tracks in the sand", "text": "Small tracks go from the big rock to the water. Each track has three thin toes." },
+    { "id": "clue-birds", "title": "Bird card", "text": "Sandpipers have three thin toes. Gulls have webbed feet." },
+    { "id": "clue-tide", "title": "Tide chart", "text": "Low tide at 6:00. High tide at 12:00." }
+  ],
+  "claims": [
+    {
+      "id": "claim-time",
+      "ai_says": "The shell was gone before 7:00.",
+      "confidence": 100,
+      "verdict": "mistake",
+      "error_kind": "confident_wrong",
+      "refuted_by": ["clue-photo"],
+      "hints": [
+        "Look for a clue with a time on it.",
+        "A camera took a picture.",
+        "What does the photo show at 7:00?"
+      ],
+      "explain": "SWARM saw that shells often wash away at night. It used that pattern and did not check the photo. 100% confidence did not make it true."
+    },
+    {
+      "id": "claim-fox",
+      "ai_says": "A fox from the lighthouse took the shell.",
+      "confidence": 85,
+      "verdict": "mistake",
+      "error_kind": "fabrication",
+      "refuted_by": ["clue-map"],
+      "hints": [
+        "Where is the lighthouse?",
+        "Check the map."
+      ],
+      "explain": "SWARM mixed this beach with another beach from its data. That beach has a lighthouse. This one does not."
+    },
+    {
+      "id": "claim-sandpiper",
+      "ai_says": "The tracks by the rock belong to a sandpiper.",
+      "confidence": 70,
+      "verdict": "correct",
+      "supported_by": ["clue-tracks", "clue-birds"],
+      "hints": [
+        "Count the toes in the tracks.",
+        "Compare them with the bird card."
+      ],
+      "explain": "SWARM matched the tracks with the bird card. This time SWARM was right. AI is sometimes right, so we check, not just say no."
+    },
+    {
+      "id": "claim-gulls",
+      "ai_says": "Every bird on this beach is a gull.",
+      "confidence": 90,
+      "verdict": "mistake",
+      "error_kind": "overgeneralization",
+      "refuted_by": ["clue-tracks", "clue-birds"],
+      "hints": [
+        "Is there a bird that is not a gull?"
+      ],
+      "explain": "SWARM saw many gulls in its data. It turned 'many' into 'every'."
+    },
+    {
+      "id": "claim-why",
+      "ai_says": "The sandpiper took the shell to build a nest.",
+      "confidence": 60,
+      "verdict": "need_to_check",
+      "hints": [
+        "Does any clue say WHY?"
+      ],
+      "explain": "No clue tells us why. A good detective says: we need to check."
+    }
+  ]
+}
