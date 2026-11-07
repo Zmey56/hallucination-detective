@@ -79,7 +79,7 @@ The first start can take a few seconds. Go may download the right version of its
 
 ### How to play together
 
-1. Read the story aloud. Then read all five clues together.
+1. Read the story aloud. Then read all four clues together.
 2. Read what SWARM says and its confidence number. Ask the child: "Is SWARM right?"
 3. The child chooses an answer: type `1` (Correct), `2` (Mistake) or `3` (Need to check), then press Enter.
 4. For Correct or Mistake, the child chooses the clue that proves it and types its number. Type `h` for a hint or `c` to see the clues again.
@@ -110,9 +110,8 @@ The score never goes down. Wrong answers have no penalty, and hints are free.
 
 1. Beach camera photo: Photo taken at 7:00 in the morning. The shell is next to the big rock.
 2. Beach map: The beach has a big rock, a pier and a tide pool. There is no lighthouse.
-3. Tracks in the sand: Small tracks go from the big rock to the water. Each track has three thin toes.
-4. Bird card: Sandpipers have three thin toes. Gulls have webbed feet.
-5. Tide chart: Low tide at 6:00. High tide at 12:00.
+3. Tracks in the sand: Small tracks go from the big rock to the water. Each track has three thin toes. Sandpipers have three thin toes. Gulls have webbed feet.
+4. Tide chart: Low tide at 6:00. High tide at 12:00.
 
 **Claim 1.** "The shell was gone before 7:00." (confidence 100%)
 Answer: **Mistake**. Proof: clue 1, the photo. The photo shows the shell at 7:00. SWARM was 100% sure, but it was wrong.
@@ -121,15 +120,15 @@ Answer: **Mistake**. Proof: clue 1, the photo. The photo shows the shell at 7:00
 Answer: **Mistake**. Proof: clue 2, the map. There is no lighthouse on this beach. SWARM made it up.
 
 **Claim 3.** "The tracks by the rock belong to a sandpiper." (confidence 70%)
-Answer: **Correct**. Proof: clue 3 or clue 4. The tracks have three thin toes. The bird card says sandpipers have three thin toes. SWARM is right this time, even with the lowest confidence of the first four claims.
+Answer: **Correct**. Proof: clue 3, the tracks. The tracks have three thin toes, and sandpipers have three thin toes. SWARM is right this time, even with the lowest confidence of the first four claims.
 
 **Claim 4.** "Every bird on this beach is a gull." (confidence 90%)
-Answer: **Mistake**. Proof: clue 3 or clue 4. The tracks are from a sandpiper, and a sandpiper is not a gull. SWARM turned "many" into "every".
+Answer: **Mistake**. Proof: clue 3, the tracks. The tracks are from a sandpiper, and a sandpiper is not a gull. SWARM turned "many" into "every".
 
 **Claim 5.** "The sandpiper took the shell to build a nest." (confidence 60%)
 Answer: **Need to check**. No clue tells us why. A good detective says: we need to check.
 
-The tide chart (clue 5) does not prove any claim. Not every clue is useful, and that is normal in detective work.
+The tide chart (clue 4) does not prove any claim. Not every clue is useful, and that is normal in detective work.
 
 Full score: 10 of 10.
 
@@ -172,7 +171,7 @@ Run the HTTP server:
 go run ./cmd/server
 ```
 
-Get the case (no answers inside):
+Get the case (no answer key inside):
 
 ```bash
 curl -s localhost:8080/api/case
@@ -258,7 +257,15 @@ func TestEveryMistakeCanBeRefuted(t *testing.T) {
 
 ### TestAnswersDoNotLeak
 
-The server has one more important test: `TestAnswersDoNotLeak` in [`internal/server/server_test.go`](internal/server/server_test.go). It calls the case endpoint, every hint endpoint, and two verdicts that are not solved. Then it checks every response. No response may contain a verdict, an error kind, the proving clues or an explanation. A curious kid (or parent) reading the network tab must not find the answers.
+The API never sends the answer key (verdict, error_kind, refuted_by, supported_by). The explanation is sent only after a claim is solved. Feedback tells the child if the verdict is on the right track. This is on purpose: it helps the child, and it is a game, not an exam.
+
+The server has one more important test: `TestAnswersDoNotLeak` in [`internal/server/server_test.go`](internal/server/server_test.go). It runs on every claim of every case. It calls the case endpoint and every hint endpoint. Then it sends every verdict for every claim, once with no clue and once with a wrong clue. It checks that:
+
+- no response contains an answer key field;
+- no explanation appears before its claim is solved;
+- every unsolved response is either `not_yet` or `need_evidence`.
+
+A curious kid (or parent) reading the network tab must not find the answer key.
 
 The server never sends domain structs. It uses separate public types (DTOs, data transfer objects) that have no answer fields. So a new field in the domain model cannot leak by accident.
 
@@ -275,12 +282,18 @@ The server is stateless: it does not remember players. The client keeps the scor
 
 | Method + path | Response |
 |---|---|
-| `GET /api/case` | The case without answers: clues, claims, confidence and `hint_count`. |
+| `GET /api/case` | The case without the answer key: clues, claims, confidence and `hint_count`. |
 | `GET /api/claims/{id}/hints/{n}` | `{"hint": "..."}`. `n` starts at 1. 404 if out of range. |
 | `POST /api/claims/{id}/verdict` | Body `{"verdict":"mistake","evidence":"clue-photo"}`. Returns `{"result":"solved","points":2,"feedback":"...","explain":"..."}`. `explain` is present only when solved. |
 | `GET /healthz` | `{"status":"ok"}` |
 
-Errors are JSON: `{"error":"..."}`. 400 means bad JSON, bad verdict or unknown clue. 404 means unknown claim or hint out of range. The request body is limited to 4 KB.
+Errors are JSON: `{"error":"..."}`.
+
+- 400: bad JSON, more than one JSON value in the body, bad verdict or unknown clue.
+- 404: unknown claim, hint out of range, or unknown path under `/api/`.
+- 413: the request body is larger than 4 KB.
+
+One exception: a wrong method on a known route (for example `DELETE /api/case`) gets a plain-text 405 from the Go router (`http.ServeMux`), not JSON.
 
 ### Project layout
 
@@ -320,14 +333,37 @@ hallucination-detective/
 You do not need to be a programmer to write a new case. You only need a text editor and Go.
 
 1. Open the `cases` folder. Copy `lost-shell.json` and give the copy a new name, for example `my-case.json`.
-2. Open the new file in any text editor (TextEdit on macOS, Notepad on Windows). Change the `id` to a new name, for example `"my-case"`. Then write your own story, clues and claims. Change only the text between the quotes.
+2. Open the new file in any text editor (TextEdit on macOS, Notepad on Windows). Change the `id` to a new name, for example `"my-case"`. Then write your own story, clues and claims.
+
+   You may change:
+
+   - any text between quotes: the story, clue titles and texts, what SWARM says, hints and explanations;
+   - the `confidence` numbers (0 to 100, no quotes);
+   - the lists in square brackets: which clue IDs prove a claim, and the hints. You can add or remove items. Put a comma between items, but not after the last one.
+
+   Keep the field names (the words before the colons) as they are. If you need a quote inside a text, write it as `\"`. For example: `"text": "The sign says \"No dogs\"."`
+
+   A small valid claim looks like this:
+
+   ```json
+   {
+     "id": "claim-boat",
+     "ai_says": "There is a boat at the pier.",
+     "confidence": 80,
+     "verdict": "mistake",
+     "error_kind": "fabrication",
+     "refuted_by": ["clue-map"],
+     "hints": ["Look at the map. What is at the pier?"],
+     "explain": "SWARM saw boats at other piers in its data. No clue shows a boat here."
+   }
+   ```
 3. In the terminal, in the project folder, run:
 
    ```bash
    go test ./...
    ```
 
-4. Read the result. If every line starts with `ok`, your case follows all the rules. If a line says `FAIL`, read the message above it. It names the rule and the claim to fix. For example, if a mistake has no proving clue, you see:
+4. Read the result. The command ends without FAIL lines. Lines with [no test files] are normal. If a line says `FAIL`, read the message above it. It names the rule and the claim to fix. For example, if a mistake has no proving clue, you see:
 
    ```text
    --- FAIL: TestEveryMistakeCanBeRefuted/my-case (0.00s)

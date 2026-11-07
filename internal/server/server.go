@@ -1,10 +1,16 @@
 // Package server serves a detective case as a small JSON API.
-// It is stateless: the client keeps the score. Answers never leave the server.
+// It is stateless: the client keeps the score.
+//
+// The API never sends the answer key (verdict, error_kind, refuted_by,
+// supported_by). The explanation is sent only after a claim is solved.
+// Feedback tells the child if the verdict is on the right track. This is on
+// purpose: it helps the child, and it is a game, not an exam.
 package server
 
 import (
 	"encoding/json"
 	"errors"
+	"io"
 	"net/http"
 	"strconv"
 
@@ -63,6 +69,11 @@ func New(c *detective.Case) http.Handler {
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 	})
+	// Unknown API paths get a JSON 404. The pattern is GET-only, so a wrong
+	// method on a known route still gets the mux's own plain-text 405.
+	mux.HandleFunc("GET /api/", func(w http.ResponseWriter, r *http.Request) {
+		writeError(w, http.StatusNotFound, "not found")
+	})
 	return mux
 }
 
@@ -94,11 +105,13 @@ func (s *server) getHint(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *server) postVerdict(w http.ResponseWriter, r *http.Request) {
-	r.Body = http.MaxBytesReader(w, r.Body, maxBodyBytes)
-	dec := json.NewDecoder(r.Body)
-	dec.DisallowUnknownFields()
 	var req verdictRequest
-	if err := dec.Decode(&req); err != nil {
+	if err := decodeBody(w, r, &req); err != nil {
+		var tooBig *http.MaxBytesError
+		if errors.As(err, &tooBig) {
+			writeError(w, http.StatusRequestEntityTooLarge, "request body is too large")
+			return
+		}
 		writeError(w, http.StatusBadRequest, "bad request body")
 		return
 	}
@@ -115,6 +128,23 @@ func (s *server) postVerdict(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, verdictResponse{
 		Result: out.Result, Points: out.Points, Feedback: out.Feedback, Explain: out.Explain,
 	})
+}
+
+// decodeBody reads exactly one JSON object from a body of at most 4 KB.
+func decodeBody(w http.ResponseWriter, r *http.Request, v any) error {
+	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxBodyBytes))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(v); err != nil {
+		return err
+	}
+	switch err := dec.Decode(&json.RawMessage{}); err {
+	case io.EOF:
+		return nil
+	case nil:
+		return errors.New("unexpected data after the JSON object")
+	default:
+		return err
+	}
 }
 
 func writeJSON(w http.ResponseWriter, status int, v any) {

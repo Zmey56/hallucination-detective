@@ -7,8 +7,10 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"io/fs"
 	"slices"
+	"strings"
 )
 
 // Verdict is the player's answer about one claim.
@@ -88,6 +90,9 @@ func Load(fsys fs.FS, name string) (*Case, error) {
 	if err := dec.Decode(&c); err != nil {
 		return nil, fmt.Errorf("%s: %w", name, err)
 	}
+	if err := dec.Decode(&json.RawMessage{}); err != io.EOF {
+		return nil, fmt.Errorf("%s: unexpected data after the case object", name)
+	}
 	if err := c.Validate(); err != nil {
 		return nil, fmt.Errorf("%s: %w", name, err)
 	}
@@ -145,6 +150,12 @@ func (c *Case) Validate() error {
 			add("clue %q: duplicate id", cl.ID)
 		}
 		clues[cl.ID] = true
+		if strings.TrimSpace(cl.Title) == "" {
+			add("clue %q: empty title", cl.ID)
+		}
+		if strings.TrimSpace(cl.Text) == "" {
+			add("clue %q: empty text", cl.ID)
+		}
 	}
 
 	claims := map[string]bool{}
@@ -183,6 +194,11 @@ func (c *Case) Validate() error {
 		}
 		if len(cm.Hints) == 0 {
 			add("claim %q: needs at least one hint", id)
+		}
+		for j, h := range cm.Hints {
+			if strings.TrimSpace(h) == "" {
+				add("claim %q: hint #%d is empty", id, j+1)
+			}
 		}
 		if cm.AISays == "" {
 			add("claim %q: empty ai_says", id)

@@ -1,8 +1,10 @@
 package detective
 
 import (
+	"encoding/json"
 	"strings"
 	"testing"
+	"testing/fstest"
 )
 
 func validCase() *Case {
@@ -44,6 +46,9 @@ func TestValidateRejectsBrokenCases(t *testing.T) {
 		{"no claims", func(c *Case) { c.Claims = nil }, "no claims"},
 		{"empty clue id", func(c *Case) { c.Clues[1].ID = "" }, "clue #2: empty id"},
 		{"empty claim id", func(c *Case) { c.Claims[2].ID = "" }, "claim #3: empty id"},
+		{"blank clue title", func(c *Case) { c.Clues[0].Title = "  " }, `clue "clue-a": empty title`},
+		{"empty clue text", func(c *Case) { c.Clues[1].Text = "" }, `clue "clue-b": empty text`},
+		{"blank hint", func(c *Case) { c.Claims[0].Hints = []string{"h", " "} }, `claim "claim-m": hint #2 is empty`},
 		{"duplicate clue", func(c *Case) { c.Clues[1].ID = "clue-a" }, `clue "clue-a": duplicate`},
 		{"duplicate claim", func(c *Case) { c.Claims[1].ID = "claim-m" }, `claim "claim-m": duplicate`},
 		{"bad verdict", func(c *Case) { c.Claims[2].Verdict = "maybe" }, `claim "claim-n": invalid verdict`},
@@ -84,6 +89,44 @@ func TestValidateReportsAllProblems(t *testing.T) {
 		if err == nil || !strings.Contains(err.Error(), want) {
 			t.Errorf("Validate() = %v, want it to mention %q", err, want)
 		}
+	}
+}
+
+func TestLoad(t *testing.T) {
+	valid, err := json.Marshal(validCase())
+	if err != nil {
+		t.Fatal(err)
+	}
+	broken := validCase()
+	broken.Title = ""
+	invalid, err := json.Marshal(broken)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	tests := []struct {
+		name string
+		data string
+		want string // empty means no error
+	}{
+		{"valid", string(valid), ""},
+		{"trailing newline", string(valid) + "\n", ""},
+		{"trailing object", string(valid) + "{}", "unexpected data after the case object"},
+		{"trailing garbage", string(valid) + " xyz", "unexpected data after the case object"},
+		{"unknown field", `{"id":"test","cheat":true}`, `unknown field "cheat"`},
+		{"invalid case", string(invalid), "empty title"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			fsys := fstest.MapFS{"case.json": {Data: []byte(tt.data)}}
+			_, err := Load(fsys, "case.json")
+			switch {
+			case tt.want == "" && err != nil:
+				t.Errorf("Load() = %v, want nil", err)
+			case tt.want != "" && (err == nil || !strings.Contains(err.Error(), tt.want)):
+				t.Errorf("Load() = %v, want it to mention %q", err, tt.want)
+			}
+		})
 	}
 }
 

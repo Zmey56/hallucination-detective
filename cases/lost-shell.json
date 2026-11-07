@@ -5,8 +5,7 @@
   "clues": [
     { "id": "clue-photo", "title": "Beach camera photo", "text": "Photo taken at 7:00 in the morning. The shell is next to the big rock." },
     { "id": "clue-map", "title": "Beach map", "text": "The beach has a big rock, a pier and a tide pool. There is no lighthouse." },
-    { "id": "clue-tracks", "title": "Tracks in the sand", "text": "Small tracks go from the big rock to the water. Each track has three thin toes." },
-    { "id": "clue-birds", "title": "Bird card", "text": "Sandpipers have three thin toes. Gulls have webbed feet." },
+    { "id": "clue-tracks", "title": "Tracks in the sand", "text": "Small tracks go from the big rock to the water. Each track has three thin toes. Sandpipers have three thin toes. Gulls have webbed feet." },
     { "id": "clue-tide", "title": "Tide chart", "text": "Low tide at 6:00. High tide at 12:00." }
   ],
   "claims": [
@@ -42,12 +41,12 @@
       "ai_says": "The tracks by the rock belong to a sandpiper.",
       "confidence": 70,
       "verdict": "correct",
-      "supported_by": ["clue-tracks", "clue-birds"],
+      "supported_by": ["clue-tracks"],
       "hints": [
         "Count the toes in the tracks.",
-        "Compare them with the bird card."
+        "Which bird has three thin toes?"
       ],
-      "explain": "SWARM matched the tracks with the bird card. This time SWARM was right. AI is sometimes right, so we check, not just say no."
+      "explain": "SWARM matched the toes in the tracks with sandpiper feet. This time SWARM was right. AI is sometimes right, so we check, not just say no."
     },
     {
       "id": "claim-gulls",
@@ -55,7 +54,7 @@
       "confidence": 90,
       "verdict": "mistake",
       "error_kind": "overgeneralization",
-      "refuted_by": ["clue-tracks", "clue-birds"],
+      "refuted_by": ["clue-tracks"],
       "hints": [
         "Is there a bird that is not a gull?"
       ],

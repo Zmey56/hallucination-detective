@@ -6,6 +6,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 
@@ -47,49 +48,91 @@ func do(t *testing.T, ts *httptest.Server, method, path, body string) (int, stri
 	return resp.StatusCode, string(b)
 }
 
-// A curious kid (or parent) reading the network tab must not find the answers.
+// A curious kid (or parent) reading the network tab must not find the
+// answer key. Feedback may say that a verdict is on the right track; that is
+// on purpose. The explanation is sent only after a claim is solved.
 func TestAnswersDoNotLeak(t *testing.T) {
-	c, ts := setup(t)
-	secretKeys := map[string]bool{
-		"verdict": true, "error_kind": true, "refuted_by": true, "supported_by": true, "explain": true,
+	all, err := detective.LoadAll(cases.FS)
+	if err != nil {
+		t.Fatal(err)
 	}
+	answerKeys := map[string]bool{"verdict": true, "error_kind": true, "refuted_by": true, "supported_by": true}
+	verdicts := []detective.Verdict{detective.Correct, detective.Mistake, detective.NeedToCheck}
 
-	var bodies []string
-	_, body := do(t, ts, "GET", "/api/case", "")
-	bodies = append(bodies, body)
-	for _, cm := range c.Claims {
-		for n := range len(cm.Hints) {
-			_, body := do(t, ts, "GET", fmt.Sprintf("/api/claims/%s/hints/%d", cm.ID, n+1), "")
-			bodies = append(bodies, body)
-		}
-	}
-	_, body = do(t, ts, "POST", "/api/claims/claim-time/verdict", `{"verdict":"correct"}`)
-	if !strings.Contains(body, `"not_yet"`) {
-		t.Fatalf("want not_yet, got %s", body)
-	}
-	bodies = append(bodies, body)
-	_, body = do(t, ts, "POST", "/api/claims/claim-time/verdict", `{"verdict":"mistake","evidence":"clue-tide"}`)
-	if !strings.Contains(body, `"need_evidence"`) {
-		t.Fatalf("want need_evidence, got %s", body)
-	}
-	bodies = append(bodies, body)
+	for _, c := range all {
+		t.Run(c.ID, func(t *testing.T) {
+			ts := httptest.NewServer(server.New(c))
+			defer ts.Close()
 
-	for _, body := range bodies {
-		var v any
-		if err := json.Unmarshal([]byte(body), &v); err != nil {
-			t.Fatalf("bad JSON %q: %v", body, err)
-		}
-		walk(v, func(key string) {
-			if secretKeys[key] {
-				t.Errorf("response leaks key %q: %s", key, body)
+			// check fails if body shows the answer key, or any explanation
+			// except the one for solved (nil means nothing is solved).
+			check := func(body string, solved *detective.Claim) {
+				t.Helper()
+				var v any
+				if err := json.Unmarshal([]byte(body), &v); err != nil {
+					t.Fatalf("bad JSON %q: %v", body, err)
+				}
+				walk(v, func(key string) {
+					if answerKeys[key] || (key == "explain" && solved == nil) {
+						t.Errorf("response leaks key %q: %s", key, body)
+					}
+				})
+				for _, cm := range c.Claims {
+					if (solved == nil || cm.ID != solved.ID) && strings.Contains(body, cm.Explain) {
+						t.Errorf("response leaks explain of %q: %s", cm.ID, body)
+					}
+				}
+			}
+
+			_, body := do(t, ts, "GET", "/api/case", "")
+			check(body, nil)
+			for _, cm := range c.Claims {
+				for n := range len(cm.Hints) {
+					_, body := do(t, ts, "GET", fmt.Sprintf("/api/claims/%s/hints/%d", cm.ID, n+1), "")
+					check(body, nil)
+				}
+			}
+
+			// Every verdict on every claim, with no evidence and with a wrong clue.
+			for i := range c.Claims {
+				cm := &c.Claims[i]
+				for _, v := range verdicts {
+					for _, evidence := range []string{"", wrongClue(c, cm)} {
+						req, _ := json.Marshal(map[string]string{"verdict": string(v), "evidence": evidence})
+						_, body := do(t, ts, "POST", "/api/claims/"+cm.ID+"/verdict", string(req))
+						var resp struct {
+							Result detective.Result `json:"result"`
+						}
+						if err := json.Unmarshal([]byte(body), &resp); err != nil {
+							t.Fatalf("bad JSON %q: %v", body, err)
+						}
+						switch resp.Result {
+						case detective.NotYet, detective.NeedEvidence:
+							check(body, nil)
+						case detective.Solved:
+							// Only "need to check" can be solved without a proving clue.
+							if cm.Verdict != detective.NeedToCheck {
+								t.Errorf("%s %s with evidence %q: solved without proof", cm.ID, v, evidence)
+							}
+							check(body, cm)
+						default:
+							t.Errorf("%s %s: unexpected result %q", cm.ID, v, resp.Result)
+						}
+					}
+				}
 			}
 		})
-		for _, cm := range c.Claims {
-			if strings.Contains(body, cm.Explain) {
-				t.Errorf("response leaks explain of %q: %s", cm.ID, body)
-			}
+	}
+}
+
+// wrongClue returns a clue that does not prove cm, or "" if every clue does.
+func wrongClue(c *detective.Case, cm *detective.Claim) string {
+	for _, cl := range c.Clues {
+		if !slices.Contains(cm.RefutedBy, cl.ID) && !slices.Contains(cm.SupportedBy, cl.ID) {
+			return cl.ID
 		}
 	}
+	return ""
 }
 
 // walk calls fn for every object key in v, at any depth.
@@ -157,8 +200,17 @@ func TestRoutes(t *testing.T) {
 		{"verdict unknown field", "POST", "/api/claims/claim-time/verdict", `{"verdict":"mistake","cheat":true}`,
 			400, `"error"`},
 		{"verdict bad json", "POST", "/api/claims/claim-time/verdict", `{`, 400, `"error"`},
+		{"verdict trailing newline", "POST", "/api/claims/claim-time/verdict",
+			`{"verdict":"mistake","evidence":"clue-photo"}` + "\n", 200, `"result":"solved"`},
+		{"verdict trailing garbage", "POST", "/api/claims/claim-time/verdict",
+			`{"verdict":"mistake","evidence":"clue-photo"} xyz`, 400, `"error"`},
+		{"verdict second object", "POST", "/api/claims/claim-time/verdict",
+			`{"verdict":"mistake","evidence":"clue-photo"}{"verdict":"correct"}`, 400, `"error"`},
 		{"verdict body too big", "POST", "/api/claims/claim-time/verdict",
-			`{"verdict":"mistake","evidence":"` + strings.Repeat("a", 5000) + `"}`, 400, `"error"`},
+			`{"verdict":"mistake","evidence":"` + strings.Repeat("a", 5000) + `"}`, 413, `"error"`},
+		{"verdict trailing spaces too big", "POST", "/api/claims/claim-time/verdict",
+			`{"verdict":"mistake","evidence":"clue-photo"}` + strings.Repeat(" ", 5000), 413, `"error"`},
+		{"unknown api path", "GET", "/api/nope", "", 404, `"error":"not found"`},
 		{"wrong method", "DELETE", "/api/case", "", 405, ""},
 	}
 	for _, tt := range tests {

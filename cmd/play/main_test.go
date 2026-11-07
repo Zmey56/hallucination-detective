@@ -13,7 +13,7 @@ func TestPlayThrough(t *testing.T) {
 		"2", "2", // claim-fox: mistake, beach map
 		"x",      // invalid input
 		"1", "3", // claim-sandpiper: correct, tracks
-		"2", "4", // claim-gulls: mistake, bird card
+		"2", "3", // claim-gulls: mistake, tracks
 		"3", // claim-why: need to check
 	}, "\n") + "\n"
 
