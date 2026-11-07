@@ -195,7 +195,7 @@ docker build -t hallucination-detective .
 docker run --rm -p 8080:8080 hallucination-detective
 ```
 
-The Makefile has short names for these commands: `make test`, `make vet`, `make fmt`, `make play`, `make serve`, `make docker`.
+The Makefile has short names for these commands: `make test`, `make vet`, `make fmt`, `make play`, `make serve`, `make docker`, `make integration`, `make fuzz`, `make golden`.
 
 ### How it works
 
@@ -269,6 +269,22 @@ A curious kid (or parent) reading the network tab must not find the answer key.
 
 The server never sends domain structs. It uses separate public types (DTOs, data transfer objects) that have no answer fields. So a new field in the domain model cannot leak by accident.
 
+### How it is tested
+
+There are no mocks because there are no external boundaries. Tests use real data and a real HTTP server.
+
+| Layer | What it checks | Command |
+|---|---|---|
+| Unit | Case loading and validation, and the judge: every scoring branch, with no points for a guess. | `go test ./...` |
+| Learning rules | The design rules above, on every case in `cases/`. | `go test ./detective` |
+| API secrecy | `TestAnswersDoNotLeak`: every verdict on every claim, and no answer key in any response. | `go test ./internal/server` |
+| Fuzz | Random case files never crash `Load`. Random request bodies never crash the server, always get valid JSON with a known status, and never leak the answer key. | `make fuzz` |
+| Integration (real binary) | Builds the server, plays the whole case over HTTP to the full score, then checks a clean exit on SIGTERM. | `make integration` |
+| Golden output | The full text of a scripted terminal game matches `cmd/play/testdata/full_game.golden`. After an intended text change, run `make golden`. | `go test ./cmd/play` |
+| Examples | `ExampleJudge` and `ExampleCase_MaxScore` run as tests and show as documentation on pkg.go.dev. | `go test ./detective` |
+
+Fuzz tests (Go tries many random inputs to find a crash) run for 20 seconds per target in CI. Integration tests (they start the real program) need the `integration` build tag, so a plain `go test ./...` stays fast.
+
 ### Why there is no LLM inside
 
 - A game about AI mistakes must not make random mistakes itself. Every mistake is written and checked by a person.
@@ -306,19 +322,26 @@ hallucination-detective/
 │   ├── case.go               # types, Load, Validate
 │   ├── case_test.go          # structural validation tests
 │   ├── cases_test.go         # every embedded case loads
+│   ├── example_test.go       # ExampleJudge, ExampleCase_MaxScore
+│   ├── fuzz_test.go          # FuzzLoad
 │   ├── judge.go              # Judge: checks a verdict + evidence
 │   ├── judge_test.go         # table-driven scoring tests
 │   └── rules_test.go         # learning design rules as tests
 ├── internal/
 │   └── server/
 │       ├── server.go         # net/http handlers + public DTOs
-│       └── server_test.go    # includes TestAnswersDoNotLeak
+│       ├── server_test.go    # includes TestAnswersDoNotLeak
+│       └── fuzz_test.go      # FuzzVerdictBody
 ├── cmd/
 │   ├── play/
 │   │   ├── main.go           # terminal game
-│   │   └── main_test.go      # scripted play-through
+│   │   ├── main_test.go      # scripted play-through
+│   │   ├── golden_test.go    # full output vs. golden file
+│   │   └── testdata/
+│   │       └── full_game.golden
 │   └── server/
-│       └── main.go           # HTTP server entry point
+│       ├── main.go           # HTTP server entry point
+│       └── main_test.go      # integration test of the real binary
 ├── .github/workflows/ci.yml
 ├── Dockerfile
 ├── .dockerignore

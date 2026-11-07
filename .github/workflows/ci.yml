@@ -29,8 +29,23 @@ jobs:
         run: go vet ./...
       - name: test
         run: go test -race -count=1 ./...
+      - name: integration
+        run: go test -race -tags=integration ./cmd/server
       - name: build
         run: go build ./...
+
+  fuzz:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: fuzz Load
+        run: go test -run='^$' -fuzz='^FuzzLoad$' -fuzztime=20s ./detective
+      - name: fuzz verdict body
+        run: go test -run='^$' -fuzz='^FuzzVerdictBody$' -fuzztime=20s ./internal/server
 
   docker:
     runs-on: ubuntu-latest

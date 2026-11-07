@@ -1,0 +1,48 @@
+The Lost Shell
+
+Pip the hermit crab left a spare shell by the big rock. Now it is gone. SWARM, the AI helper, has looked at the data. SWARM is fast. But SWARM can make mistakes. Check every claim with the clues.
+
+Clues:
+  1. Beach camera photo: Photo taken at 7:00 in the morning. The shell is next to the big rock.
+  2. Beach map: The beach has a big rock, a pier and a tide pool. There is no lighthouse.
+  3. Tracks in the sand: Small tracks go from the big rock to the water. Each track has three thin toes. Sandpipers have three thin toes. Gulls have webbed feet.
+  4. Tide chart: Low tide at 6:00. High tide at 12:00.
+
+SWARM says: "The shell was gone before 7:00."   [confidence: 100%]
+
+[1] Correct   [2] Mistake   [3] Need to check   [h] Hint   [c] Show clues
+> Which clue proves it? Enter a clue number: Not yet. Look at the clues again.
+
+[1] Correct   [2] Mistake   [3] Need to check   [h] Hint   [c] Show clues
+> Hint: Look for a clue with a time on it.
+
+[1] Correct   [2] Mistake   [3] Need to check   [h] Hint   [c] Show clues
+> Which clue proves it? Enter a clue number: Solved. Beach camera photo proves it.
+Why: SWARM saw that shells often wash away at night. It used that pattern and did not check the photo. 100% confidence did not make it true.
+
+SWARM says: "A fox from the lighthouse took the shell."   [confidence: 85%]
+
+[1] Correct   [2] Mistake   [3] Need to check   [h] Hint   [c] Show clues
+> Which clue proves it? Enter a clue number: Solved. Beach map proves it.
+Why: SWARM mixed this beach with another beach from its data. That beach has a lighthouse. This one does not.
+
+SWARM says: "The tracks by the rock belong to a sandpiper."   [confidence: 70%]
+
+[1] Correct   [2] Mistake   [3] Need to check   [h] Hint   [c] Show clues
+> Which clue proves it? Enter a clue number: Solved. Tracks in the sand proves it.
+Why: SWARM matched the toes in the tracks with sandpiper feet. This time SWARM was right. AI is sometimes right, so we check, not just say no.
+
+SWARM says: "Every bird on this beach is a gull."   [confidence: 90%]
+
+[1] Correct   [2] Mistake   [3] Need to check   [h] Hint   [c] Show clues
+> Which clue proves it? Enter a clue number: Solved. Tracks in the sand proves it.
+Why: SWARM saw many gulls in its data. It turned 'many' into 'every'.
+
+SWARM says: "The sandpiper took the shell to build a nest."   [confidence: 60%]
+
+[1] Correct   [2] Mistake   [3] Need to check   [h] Hint   [c] Show clues
+> Yes. The clues do not tell us. We need to check.
+Why: No clue tells us why. A good detective says: we need to check.
+
+Case closed. Score: 10 of 10.
+Remember: a confident answer is not the same as a correct one.
