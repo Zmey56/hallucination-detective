@@ -6,13 +6,140 @@ A tiny Go detective game that teaches kids to catch AI mistakes.
 
 ## What is this?
 
-This is a tiny detective game. An AI helper called SWARM looks at a case and makes claims. Some claims are wrong, one is right, and one cannot be decided with the clues. The player reads the clues and proves each verdict with a clue.
+This is a small detective game for children aged 7 to 9. A child plays it together with an adult. An AI helper called SWARM looks at a case and makes claims. Some claims are wrong, one is right, and one cannot be decided with the clues. The child reads the clues and proves each answer with a clue.
+
+The game is for children and the adults who play with them: parents and teachers. It is also for developers who want to see how the learning rules are checked with code.
 
 Companion code for the article "I Built a Detective Game That Teaches 7-Year-Olds to Catch AI Hallucinations" (link coming soon).
 
-## Quick start
+## What is an AI hallucination?
 
-Requires Go 1.27+. There are no other dependencies.
+An AI often guesses. When it does not know the answer, it can still give an answer that sounds very sure. That answer can be wrong. People call this kind of mistake a "hallucination".
+
+The mistakes in this game are written on purpose. There is no real AI inside.
+
+## For parents and teachers
+
+### What you need
+
+- A computer with macOS, Windows or Linux.
+- About 15 minutes.
+- An adult who reads the text aloud. The game is in English. It runs in a terminal window (a window where you type commands).
+
+### Install Go
+
+The game is written in Go, a programming language. You need to install Go once. The game requires Go 1.27 or newer.
+
+1. Open https://go.dev/dl/ and download the installer for your computer.
+2. Run the installer and follow the steps.
+3. Open a terminal window:
+   - **macOS:** press Cmd + Space, type `Terminal`, press Enter.
+   - **Windows:** press the Windows key, type `PowerShell`, press Enter.
+4. Check that Go works. Type this command and press Enter:
+
+   ```bash
+   go version
+   ```
+
+   You should see a line like `go version go1.27.3 darwin/arm64`. The numbers can be different on your computer.
+
+### Download and play
+
+Choose one of two options.
+
+**Option A: Download ZIP (no extra tools).**
+
+1. On the GitHub page of this project, click the green **Code** button, then **Download ZIP**.
+2. Unzip the file. You get a folder called `hallucination-detective-main`.
+3. In the terminal, go to that folder and start the game.
+
+   On macOS (if the folder is in Downloads):
+
+   ```bash
+   cd ~/Downloads/hallucination-detective-main
+   go run ./cmd/play
+   ```
+
+   On Windows (if the folder is in Downloads):
+
+   ```powershell
+   cd $HOME\Downloads\hallucination-detective-main
+   go run ./cmd/play
+   ```
+
+**Option B: git clone (if you use git).**
+
+```bash
+git clone https://github.com/Zmey56/hallucination-detective.git
+cd hallucination-detective
+go run ./cmd/play
+```
+
+The first start can take a few seconds. Go may download the right version of itself.
+
+### How to play together
+
+1. Read the story aloud. Then read all five clues together.
+2. Read what SWARM says and its confidence number. Ask the child: "Is SWARM right?"
+3. The child chooses an answer: type `1` (Correct), `2` (Mistake) or `3` (Need to check), then press Enter.
+4. For Correct or Mistake, the child chooses the clue that proves it and types its number. Type `h` for a hint or `c` to see the clues again.
+5. Read the result aloud. If it says "Not yet", look at the clues again and try again. Nothing is lost.
+
+After each claim, you can ask the child three questions:
+
+- "How do you know?"
+- "Which clue shows it?"
+- "Can the clues tell us, or do we need to check?"
+
+### What the child practises
+
+- **Catching a mistake:** finding the clue that shows SWARM is wrong.
+- **Agreeing when the AI is right:** an AI is not always wrong. A good detective checks and then agrees.
+- **Saying "we need to check":** sometimes the clues do not give an answer. This is a good answer, not a failure.
+
+The score never goes down. Wrong answers have no penalty, and hints are free.
+
+## Walkthrough of the demo case
+
+<details>
+<summary>Spoilers: answers</summary>
+
+**The story.** Pip the hermit crab left a spare shell by the big rock. Now it is gone. SWARM has looked at the data and makes five claims.
+
+**The clues.**
+
+1. Beach camera photo: Photo taken at 7:00 in the morning. The shell is next to the big rock.
+2. Beach map: The beach has a big rock, a pier and a tide pool. There is no lighthouse.
+3. Tracks in the sand: Small tracks go from the big rock to the water. Each track has three thin toes.
+4. Bird card: Sandpipers have three thin toes. Gulls have webbed feet.
+5. Tide chart: Low tide at 6:00. High tide at 12:00.
+
+**Claim 1.** "The shell was gone before 7:00." (confidence 100%)
+Answer: **Mistake**. Proof: clue 1, the photo. The photo shows the shell at 7:00. SWARM was 100% sure, but it was wrong.
+
+**Claim 2.** "A fox from the lighthouse took the shell." (confidence 85%)
+Answer: **Mistake**. Proof: clue 2, the map. There is no lighthouse on this beach. SWARM made it up.
+
+**Claim 3.** "The tracks by the rock belong to a sandpiper." (confidence 70%)
+Answer: **Correct**. Proof: clue 3 or clue 4. The tracks have three thin toes. The bird card says sandpipers have three thin toes. SWARM is right this time, even with the lowest confidence of the first four claims.
+
+**Claim 4.** "Every bird on this beach is a gull." (confidence 90%)
+Answer: **Mistake**. Proof: clue 3 or clue 4. The tracks are from a sandpiper, and a sandpiper is not a gull. SWARM turned "many" into "every".
+
+**Claim 5.** "The sandpiper took the shell to build a nest." (confidence 60%)
+Answer: **Need to check**. No clue tells us why. A good detective says: we need to check.
+
+The tide chart (clue 5) does not prove any claim. Not every clue is useful, and that is normal in detective work.
+
+Full score: 10 of 10.
+
+</details>
+
+## For developers
+
+### Quick start
+
+Requires Go 1.27+. Standard library only, no other dependencies.
 
 Play in the terminal:
 
@@ -39,7 +166,7 @@ Case closed. Score: 10 of 10.
 Remember: a confident answer is not the same as a correct one.
 ```
 
-Or run the HTTP server:
+Run the HTTP server:
 
 ```bash
 go run ./cmd/server
@@ -62,7 +189,16 @@ curl -s -X POST localhost:8080/api/claims/claim-time/verdict \
 {"result":"solved","points":2,"feedback":"Solved. Beach camera photo proves it.","explain":"SWARM saw that shells often wash away at night. It used that pattern and did not check the photo. 100% confidence did not make it true."}
 ```
 
-## How it works
+Or run the server with Docker. The image is built `FROM scratch` and runs as a non-root user:
+
+```bash
+docker build -t hallucination-detective .
+docker run --rm -p 8080:8080 hallucination-detective
+```
+
+The Makefile has short names for these commands: `make test`, `make vet`, `make fmt`, `make play`, `make serve`, `make docker`.
+
+### How it works
 
 For every claim, the player picks one of three answers:
 
@@ -70,15 +206,15 @@ For every claim, the player picks one of three answers:
 - **Mistake**: SWARM is wrong. Show the clue that proves it.
 - **Need to check**: the clues do not tell us. This is a real answer, not a way out.
 
-Points come from evidence, not from guessing. The right verdict with the wrong clue gives no points. The game says: "Good thinking. Which clue proves it?"
+Points come from evidence, not from guessing. A solved claim gives 2 points. The right verdict with the wrong clue gives no points. The game says: "Good thinking. Which clue proves it?"
 
 There are no penalties. The score never goes down. The player can try again as many times as they want. Hints are free.
 
-Hints fade. The first claim has three hints. The last claim has only one. Support is removed step by step, so the child learns to check without help.
+Hints fade. The first claim has three hints. The last claim has only one. Support is removed step by step (this is called scaffolding), so the child learns to check without help.
 
 SWARM is a tool, not a friend. It shows a number for confidence. It does not have feelings, does not say sorry and does not ask the child to come back.
 
-## Three kinds of AI mistakes
+### Three kinds of AI mistakes
 
 | Kind | Example from the demo case | How a child catches it |
 |---|---|---|
@@ -88,7 +224,7 @@ SWARM is a tool, not a friend. It shows a number for confidence. It does not hav
 
 Note: the one correct claim has 70% confidence. That is lower than every wrong claim. Confidence is not correctness.
 
-## Learning rules as unit tests
+### Learning rules as unit tests
 
 The design rules of the game live in [`detective/rules_test.go`](detective/rules_test.go). They run on every case, so a new case is checked automatically.
 
@@ -120,39 +256,22 @@ func TestEveryMistakeCanBeRefuted(t *testing.T) {
 }
 ```
 
-The server has one more important test: `TestAnswersDoNotLeak` in [`internal/server/server_test.go`](internal/server/server_test.go). It checks that no API response contains a verdict, an error kind, the proving clues or the explanation before the claim is solved. A curious kid (or parent) reading the network tab must not find the answers.
+### TestAnswersDoNotLeak
 
-## Why there is no LLM inside
+The server has one more important test: `TestAnswersDoNotLeak` in [`internal/server/server_test.go`](internal/server/server_test.go). It calls the case endpoint, every hint endpoint, and two verdicts that are not solved. Then it checks every response. No response may contain a verdict, an error kind, the proving clues or an explanation. A curious kid (or parent) reading the network tab must not find the answers.
+
+The server never sends domain structs. It uses separate public types (DTOs, data transfer objects) that have no answer fields. So a new field in the domain model cannot leak by accident.
+
+### Why there is no LLM inside
 
 - A game about AI mistakes must not make random mistakes itself. Every mistake is written and checked by a person.
 - Every child sees the same mistake, so they can talk about it with a parent or a teacher.
 - Scripted claims are easy to test. The rules above are normal Go tests.
 - No child data is sent anywhere. There are no network calls and no API keys.
 
-## Add your own case
+### API
 
-1. Copy `cases/lost-shell.json` to a new file in `cases/`, for example `cases/my-case.json`.
-2. Edit the story, the clues and the claims.
-3. Run `go test ./...`.
-
-The structure checks and the learning rule tests run on your case automatically. If a rule fails, the test tells you which claim to fix. To play it, run `go run ./cmd/play -case my-case.json`.
-
-| Field | Meaning |
-|---|---|
-| `id`, `title`, `intro` | The case and its story. |
-| `clues[].id`, `title`, `text` | A piece of evidence the player can read. |
-| `claims[].ai_says` | What SWARM says. |
-| `claims[].confidence` | 0 to 100, shown to the player. |
-| `claims[].verdict` | `correct`, `mistake` or `need_to_check`. Never sent to the client. |
-| `claims[].error_kind` | Only for mistakes: `fabrication`, `confident_wrong` or `overgeneralization`. |
-| `claims[].refuted_by` | Only for mistakes: clue IDs that prove SWARM is wrong. |
-| `claims[].supported_by` | Only for correct claims: clue IDs that prove SWARM is right. |
-| `claims[].hints` | At least one. Later claims should have fewer hints. |
-| `claims[].explain` | Why SWARM was wrong or right. Shown only after the claim is solved. |
-
-## API
-
-The server is stateless. The client keeps the score.
+The server is stateless: it does not remember players. The client keeps the score.
 
 | Method + path | Response |
 |---|---|
@@ -163,7 +282,7 @@ The server is stateless. The client keeps the score.
 
 Errors are JSON: `{"error":"..."}`. 400 means bad JSON, bad verdict or unknown clue. 404 means unknown claim or hint out of range. The request body is limited to 4 KB.
 
-## Project layout
+### Project layout
 
 ```text
 hallucination-detective/
@@ -196,9 +315,70 @@ hallucination-detective/
 └── README.md
 ```
 
+## Add your own case
+
+You do not need to be a programmer to write a new case. You only need a text editor and Go.
+
+1. Open the `cases` folder. Copy `lost-shell.json` and give the copy a new name, for example `my-case.json`.
+2. Open the new file in any text editor (TextEdit on macOS, Notepad on Windows). Change the `id` to a new name, for example `"my-case"`. Then write your own story, clues and claims. Change only the text between the quotes.
+3. In the terminal, in the project folder, run:
+
+   ```bash
+   go test ./...
+   ```
+
+4. Read the result. If every line starts with `ok`, your case follows all the rules. If a line says `FAIL`, read the message above it. It names the rule and the claim to fix. For example, if a mistake has no proving clue, you see:
+
+   ```text
+   --- FAIL: TestEveryMistakeCanBeRefuted/my-case (0.00s)
+       rules_test.go:39: claim "claim-fox" is a mistake, but no clue refutes it
+   ```
+
+5. Fix the file and run `go test ./...` again. When all tests pass, play your case:
+
+   ```bash
+   go run ./cmd/play -case my-case.json
+   ```
+
+The fields in the file:
+
+| Field | Meaning |
+|---|---|
+| `id`, `title`, `intro` | The case and its story. |
+| `clues[].id`, `title`, `text` | A piece of evidence the player can read. |
+| `claims[].ai_says` | What SWARM says. |
+| `claims[].confidence` | 0 to 100, shown to the player. |
+| `claims[].verdict` | `correct`, `mistake` or `need_to_check`. Never sent to the client. |
+| `claims[].error_kind` | Only for mistakes: `fabrication`, `confident_wrong` or `overgeneralization`. |
+| `claims[].refuted_by` | Only for mistakes: clue IDs that prove SWARM is wrong. |
+| `claims[].supported_by` | Only for correct claims: clue IDs that prove SWARM is right. |
+| `claims[].hints` | At least one. Later claims should have fewer hints. |
+| `claims[].explain` | Why SWARM was wrong or right. Shown only after the claim is solved. |
+
+## FAQ
+
+**Does it use ChatGPT or the internet?**
+No. There is no AI model inside and the game makes no network calls. All claims by SWARM are written in a file.
+
+**Does it collect any data?**
+No. The terminal game saves nothing. The HTTP server does not store answers or scores; the client keeps the score.
+
+**What age is it for?**
+It is made for children aged 7 to 9, playing with an adult who reads aloud. Older children who read English can play alone.
+
+**Can I translate it?**
+Yes. The story, clues and claims are in the JSON file in `cases/`. The game messages are in `cmd/play/main.go` and `detective/judge.go`. Note: `TestSwarmNeverSoundsHuman` checks a list of English phrases. For a new language, add the same kind of phrases in that language.
+
+**Is this a scientific study?**
+No. It is a demo of a design idea. There is no research data behind it.
+
 ## What this is not
 
-This is a demo, not a study. It does not claim to make kids smarter or safer. It shows a design pattern: a safe place where children can practice catching AI mistakes, with scripted mistakes, evidence-based points and learning rules that are checked by tests.
+This is a demo, not a study. It does not claim to make kids smarter or safer. It shows a design pattern: a safe place where children can practise catching AI mistakes, with scripted mistakes, evidence-based points and learning rules that are checked by tests.
+
+## Contributing
+
+New cases and translations are welcome. Please open an issue first, so we can talk about the idea before you start.
 
 ## License
 
