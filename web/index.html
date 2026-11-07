@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Hallucination Detective</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="top">
+    <p class="brand">Hallucination Detective</p>
+    <button type="button" id="read-aloud" class="small" hidden>Read aloud</button>
+  </header>
+
+  <main class="page">
+    <section id="screen-loading">
+      <p id="loading-text">Loading the case…</p>
+    </section>
+
+    <section id="screen-start" hidden>
+      <h1 id="case-title" tabindex="-1"></h1>
+      <p id="case-intro"></p>
+      <button type="button" id="start" class="big primary">Start the case</button>
+    </section>
+
+    <section id="screen-claim" hidden>
+      <h1 id="progress" tabindex="-1"></h1>
+
+      <div class="swarm">
+        <div class="swarm-label">
+          <!-- SWARM is a cluster of dots: a tool, not a character. -->
+          <svg class="dots" viewBox="0 0 48 48" width="40" height="40" aria-hidden="true" focusable="false">
+            <circle cx="22" cy="24" r="5" fill="currentColor"/>
+            <circle cx="10" cy="15" r="3" fill="currentColor"/>
+            <circle cx="33" cy="12" r="3.5" fill="currentColor"/>
+            <circle cx="37" cy="27" r="2.5" fill="currentColor"/>
+            <circle cx="12" cy="35" r="3.5" fill="currentColor"/>
+            <circle cx="28" cy="38" r="3" fill="currentColor"/>
+            <circle cx="20" cy="7" r="2" fill="currentColor"/>
+            <circle cx="43" cy="40" r="2" fill="currentColor"/>
+            <circle cx="4" cy="25" r="2" fill="currentColor"/>
+          </svg>
+          <span>SWARM, the AI helper</span>
+        </div>
+        <p class="claim-text"><span class="visually-hidden">SWARM says: </span><span id="claim-text"></span></p>
+        <p id="confidence-label" class="confidence-label"></p>
+        <div class="bar" aria-hidden="true"><div id="confidence-fill" class="bar-fill"></div></div>
+      </div>
+
+      <div id="choose" class="choices">
+        <p class="question">Is SWARM right?</p>
+        <button type="button" class="big" data-verdict="correct">Correct</button>
+        <button type="button" class="big" data-verdict="mistake">Mistake</button>
+        <button type="button" class="big" data-verdict="need_to_check">Need to check</button>
+      </div>
+
+      <div id="evidence" hidden>
+        <p class="question">Tap the clue that proves it.</p>
+        <button type="button" id="change-answer" class="small">Choose another answer</button>
+      </div>
+
+      <div id="feedback" class="feedback" aria-live="polite" aria-atomic="true">
+        <p id="feedback-text"></p>
+        <p id="feedback-why"></p>
+      </div>
+      <button type="button" id="next" class="big primary" hidden>Next claim</button>
+
+      <div id="hint-area" class="hint-area">
+        <button type="button" id="hint" class="small">Hint</button>
+        <ol id="hints" class="hints" aria-live="polite"></ol>
+      </div>
+
+      <section class="clues-section" aria-labelledby="clues-heading">
+        <h2 id="clues-heading">Clues</h2>
+        <ol id="clues" class="clues"></ol>
+      </section>
+    </section>
+
+    <section id="screen-end" hidden>
+      <h1 id="end-title" tabindex="-1">Case closed.</h1>
+      <p id="score" class="score"></p>
+      <p class="remember">Remember: a confident answer is not the same as a correct one.</p>
+      <button type="button" id="again" class="big primary">Play again</button>
+    </section>
+  </main>
+</body>
+</html>

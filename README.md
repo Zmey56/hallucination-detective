@@ -20,69 +20,44 @@ The mistakes in this game are written on purpose. There is no real AI inside.
 
 ## For parents and teachers
 
-### What you need
+![The claim screen: SWARM, the AI helper, says "The shell was gone before 7:00." with 100% confidence. Below are the buttons Correct, Mistake and Need to check, a Hint button and the clues.](docs/screenshot.png)
 
-- A computer with macOS, Windows or Linux.
-- About 15 minutes.
-- An adult who reads the text aloud. The game is in English. It runs in a terminal window (a window where you type commands).
+### Play in your browser
 
-### Install Go
+Online demo link coming soon.
 
-The game is written in Go, a programming language. You need to install Go once. The game requires Go 1.27 or newer.
+Open the link on a phone, a tablet or a laptop. There is nothing to install and nothing to sign up for. The game uses no cookies, has no ads and no tracking, and saves nothing on your device.
 
-1. Open https://go.dev/dl/ and download the installer for your computer.
-2. Run the installer and follow the steps.
-3. Open a terminal window:
+### Play on your own computer
+
+You can also run the game on your own computer. You need Go, a programming language, version 1.27 or newer. You install it once.
+
+1. Open https://go.dev/dl/, download the installer for your computer and run it.
+2. Open a terminal window (a window where you type commands):
    - **macOS:** press Cmd + Space, type `Terminal`, press Enter.
    - **Windows:** press the Windows key, type `PowerShell`, press Enter.
-4. Check that Go works. Type this command and press Enter:
-
-   ```bash
-   go version
-   ```
-
-   You should see a line like `go version go1.27.3 darwin/arm64`. The numbers can be different on your computer.
-
-### Download and play
-
-Choose one of two options.
-
-**Option A: Download ZIP (no extra tools).**
-
-1. On the GitHub page of this project, click the green **Code** button, then **Download ZIP**.
-2. Unzip the file. You get a folder called `hallucination-detective-main`.
-3. In the terminal, go to that folder and start the game.
-
-   On macOS (if the folder is in Downloads):
+3. Get the game: on the GitHub page of this project, click the green **Code** button, then **Download ZIP**, and unzip it. You get a folder called `hallucination-detective-main`.
+4. Go to that folder and start the game. On macOS (if the folder is in Downloads):
 
    ```bash
    cd ~/Downloads/hallucination-detective-main
-   go run ./cmd/play
+   go run ./cmd/server
    ```
 
-   On Windows (if the folder is in Downloads):
+   On Windows, use `cd $HOME\Downloads\hallucination-detective-main` instead of the first line.
 
-   ```powershell
-   cd $HOME\Downloads\hallucination-detective-main
-   go run ./cmd/play
-   ```
+5. Open http://localhost:8080 in your browser.
 
-**Option B: git clone (if you use git).**
-
-```bash
-git clone https://github.com/Zmey56/hallucination-detective.git
-cd hallucination-detective
-go run ./cmd/play
-```
-
-The first start can take a few seconds. Go may download the right version of itself.
+The first start can take a few seconds. Go may download the right version of itself. To stop the game, go back to the terminal and press Ctrl + C.
 
 ### How to play together
 
-1. Read the story aloud. Then read all four clues together.
+The game takes about 15 minutes. It is in English. Tap **Read aloud** if you want the browser to read the text.
+
+1. Read the story aloud. Then tap **Start the case** and read the clues together. The clues are always below SWARM's claim.
 2. Read what SWARM says and its confidence number. Ask the child: "Is SWARM right?"
-3. The child chooses an answer: type `1` (Correct), `2` (Mistake) or `3` (Need to check), then press Enter.
-4. For Correct or Mistake, the child chooses the clue that proves it and types its number. Type `h` for a hint or `c` to see the clues again.
+3. The child taps **Correct**, **Mistake** or **Need to check**.
+4. For Correct or Mistake, the child taps the clue that proves it. Tap **Hint** for help.
 5. Read the result aloud. If it says "Not yet", look at the clues again and try again. Nothing is lost.
 
 After each claim, you can ask the child three questions:
@@ -140,11 +115,23 @@ Full score: 10 of 10.
 
 Requires Go 1.27+. Standard library only, no other dependencies.
 
-Play in the terminal:
+Run the server. It serves the browser game at http://localhost:8080 and the JSON API under `/api`:
+
+```bash
+go run ./cmd/server
+```
+
+The browser game is three plain files in `web/` (HTML, CSS and JavaScript, no framework and no build step). They are embedded in the server binary. The page uses only the public API, keeps the score in memory and loads nothing from other sites. Every response has the headers `Content-Security-Policy: default-src 'self'`, `X-Content-Type-Options: nosniff` and `Referrer-Policy: no-referrer`.
+
+#### Terminal game
+
+There is also a terminal version of the game:
 
 ```bash
 go run ./cmd/play
 ```
+
+Type `1` (Correct), `2` (Mistake) or `3` (Need to check), then press Enter. For Correct or Mistake, type the number of the clue that proves it. Type `h` for a hint or `c` to see the clues again.
 
 A short part of a real game:
 
@@ -165,13 +152,9 @@ Case closed. Score: 10 of 10.
 Remember: a confident answer is not the same as a correct one.
 ```
 
-Run the HTTP server:
+#### JSON API
 
-```bash
-go run ./cmd/server
-```
-
-Get the case (no answer key inside):
+With the server running, get the case (no answer key inside):
 
 ```bash
 curl -s localhost:8080/api/case
@@ -278,8 +261,9 @@ There are no mocks because there are no external boundaries. Tests use real data
 | Unit | Case loading and validation, and the judge: every scoring branch, with no points for a guess. | `go test ./...` |
 | Learning rules | The design rules above, on every case in `cases/`. | `go test ./detective` |
 | API secrecy | `TestAnswersDoNotLeak`: every verdict on every claim, and no answer key in any response. | `go test ./internal/server` |
+| Web | The page and its files are served with the right Content-Type and security headers. `TestWebHasNoExternalRequests`: no web file contains `http://` or `https://`. | `go test ./internal/server ./web` |
 | Fuzz | Random case files never crash `Load`. Random request bodies never crash the server, always get valid JSON with a known status, and never leak the answer key. | `make fuzz` |
-| Integration (real binary) | Builds the server, plays the whole case over HTTP to the full score, then checks a clean exit on SIGTERM. | `make integration` |
+| Integration (real binary) | Builds the server, checks that it serves the browser game, plays the whole case over HTTP to the full score, then checks a clean exit on SIGTERM. | `make integration` |
 | Golden output | The full text of a scripted terminal game matches `cmd/play/testdata/full_game.golden`. After an intended text change, run `make golden`. | `go test ./cmd/play` |
 | Examples | `ExampleJudge` and `ExampleCase_MaxScore` run as tests and show as documentation on pkg.go.dev. | `go test ./detective` |
 
@@ -290,7 +274,7 @@ Fuzz tests (Go tries many random inputs to find a crash) run for 20 seconds per 
 - A game about AI mistakes must not make random mistakes itself. Every mistake is written and checked by a person.
 - Every child sees the same mistake, so they can talk about it with a parent or a teacher.
 - Scripted claims are easy to test. The rules above are normal Go tests.
-- No child data is sent anywhere. There are no network calls and no API keys.
+- No child data is sent anywhere else. The browser game talks only to its own server, and there are no API keys.
 
 ### API
 
@@ -302,6 +286,7 @@ The server is stateless: it does not remember players. The client keeps the scor
 | `GET /api/claims/{id}/hints/{n}` | `{"hint": "..."}`. `n` starts at 1. 404 if out of range. |
 | `POST /api/claims/{id}/verdict` | Body `{"verdict":"mistake","evidence":"clue-photo"}`. Returns `{"result":"solved","points":2,"feedback":"...","explain":"..."}`. `explain` is present only when solved. |
 | `GET /healthz` | `{"status":"ok"}` |
+| `GET /` | The browser game (`index.html`, `style.css`, `app.js` from `web/`). |
 
 All API errors are JSON: `{"error":"..."}`.
 
@@ -328,7 +313,7 @@ hallucination-detective/
 │   └── rules_test.go         # learning design rules as tests
 ├── internal/
 │   └── server/
-│       ├── server.go         # net/http handlers + public DTOs
+│       ├── server.go         # net/http handlers, public DTOs, web files
 │       ├── server_test.go    # includes TestAnswersDoNotLeak
 │       └── fuzz_test.go      # FuzzVerdictBody
 ├── cmd/
@@ -341,6 +326,14 @@ hallucination-detective/
 │   └── server/
 │       ├── main.go           # HTTP server entry point
 │       └── main_test.go      # integration test of the real binary
+├── web/
+│   ├── embed.go              # package web: embeds the browser game
+│   ├── index.html            # the page
+│   ├── style.css             # light and dark mode
+│   ├── app.js                # game screens, talks only to /api
+│   └── web_test.go           # TestWebHasNoExternalRequests
+├── docs/
+│   └── screenshot.png
 ├── .github/workflows/ci.yml
 ├── Dockerfile
 ├── .dockerignore
@@ -392,10 +385,10 @@ You do not need to be a programmer to write a new case. You only need a text edi
        rules_test.go:39: claim "claim-fox" is a mistake, but no clue refutes it
    ```
 
-5. Fix the file and run `go test ./...` again. When all tests pass, play your case:
+5. Fix the file and run `go test ./...` again. When all tests pass, play your case in the browser (then open http://localhost:8080):
 
    ```bash
-   go run ./cmd/play -case my-case.json
+   go run ./cmd/server -case my-case.json
    ```
 
 The fields in the file:
@@ -416,16 +409,16 @@ The fields in the file:
 ## FAQ
 
 **Does it use ChatGPT or the internet?**
-No. There is no AI model inside and the game makes no network calls. All claims by SWARM are written in a file.
+No. There is no AI model inside. All claims by SWARM are written in a file. The browser game talks only to its own server and loads nothing from other sites.
 
 **Does it collect any data?**
-No. The terminal game saves nothing. The HTTP server does not store answers or scores; the client keeps the score.
+No. The server does not store answers or scores. The browser game keeps the score only while the page is open. It uses no cookies, no analytics and no browser storage. The terminal game saves nothing.
 
 **What age is it for?**
 It is made for children aged 7 to 9, playing with an adult who reads aloud. Older children who read English can play alone.
 
 **Can I translate it?**
-Yes. The story, clues and claims are in the JSON file in `cases/`. The game messages are in `cmd/play/main.go` and `detective/judge.go`. Note: `TestSwarmNeverSoundsHuman` checks a list of English phrases. For a new language, add the same kind of phrases in that language.
+Yes. The story, clues and claims are in the JSON file in `cases/`. The game messages are in `web/index.html`, `web/app.js`, `cmd/play/main.go` and `detective/judge.go`. Note: `TestSwarmNeverSoundsHuman` checks a list of English phrases. For a new language, add the same kind of phrases in that language.
 
 **Is this a scientific study?**
 No. It is a demo of a design idea. There is no research data behind it.

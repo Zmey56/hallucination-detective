@@ -1,5 +1,6 @@
-// Package server serves a detective case as a small JSON API.
-// It is stateless: the client keeps the score.
+// Package server serves a detective case as a small JSON API under /api,
+// and the browser game (package web) at /. It is stateless: the client keeps
+// the score.
 //
 // The API never sends the answer key (verdict, error_kind, refuted_by,
 // supported_by). The explanation is sent only after a claim is solved.
@@ -11,11 +12,13 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"io/fs"
 	"net/http"
 	"strconv"
 	"strings"
 
 	"github.com/Zmey56/hallucination-detective/detective"
+	"github.com/Zmey56/hallucination-detective/web"
 )
 
 const maxBodyBytes = 4 << 10
@@ -70,7 +73,31 @@ func New(c *detective.Case) http.Handler {
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 	})
-	return jsonErrors(mux)
+
+	// The browser game. Only exact file paths are routed, so other paths
+	// keep the mux's normal 404, and API routing errors do not change.
+	static := http.FileServerFS(web.FS)
+	mux.Handle("GET /{$}", static)
+	files, err := fs.ReadDir(web.FS, ".")
+	if err != nil {
+		panic(err) // cannot happen: the files are embedded
+	}
+	for _, f := range files {
+		mux.Handle("GET /"+f.Name(), static)
+	}
+	return securityHeaders(jsonErrors(mux))
+}
+
+// securityHeaders is set on every response. The page may load only its own
+// files, the browser must not guess content types, and no referrer is sent.
+func securityHeaders(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		h := w.Header()
+		h.Set("Content-Security-Policy", "default-src 'self'")
+		h.Set("X-Content-Type-Options", "nosniff")
+		h.Set("Referrer-Policy", "no-referrer")
+		next.ServeHTTP(w, r)
+	})
 }
 
 func (s *server) getCase(w http.ResponseWriter, r *http.Request) {

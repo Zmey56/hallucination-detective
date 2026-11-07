@@ -292,3 +292,60 @@ func TestOversizedBodyClosesConnection(t *testing.T) {
 		t.Error("response has no \"Connection: close\"")
 	}
 }
+
+// The browser game is served by the same handler as the API.
+func TestWebFiles(t *testing.T) {
+	_, ts := setup(t)
+	tests := []struct {
+		path, contentType, want string
+	}{
+		{"/", "text/html; charset=utf-8", "<title>Hallucination Detective</title>"},
+		{"/style.css", "text/css; charset=utf-8", "prefers-color-scheme"},
+		{"/app.js", "text/javascript; charset=utf-8", `fetch("/api"`},
+	}
+	for _, tt := range tests {
+		t.Run(tt.path, func(t *testing.T) {
+			resp, err := ts.Client().Get(ts.URL + tt.path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer resp.Body.Close()
+			b, err := io.ReadAll(resp.Body)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if resp.StatusCode != http.StatusOK {
+				t.Errorf("status = %d, want 200", resp.StatusCode)
+			}
+			if ct := resp.Header.Get("Content-Type"); ct != tt.contentType {
+				t.Errorf("Content-Type = %q, want %q", ct, tt.contentType)
+			}
+			if !strings.Contains(string(b), tt.want) {
+				t.Errorf("body does not contain %q", tt.want)
+			}
+		})
+	}
+}
+
+func TestSecurityHeaders(t *testing.T) {
+	_, ts := setup(t)
+	want := map[string]string{
+		"Content-Security-Policy": "default-src 'self'",
+		"X-Content-Type-Options":  "nosniff",
+		"Referrer-Policy":         "no-referrer",
+	}
+	for _, path := range []string{"/", "/app.js", "/api/case", "/api/nope", "/healthz", "/nope"} {
+		t.Run(path, func(t *testing.T) {
+			resp, err := ts.Client().Get(ts.URL + path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			resp.Body.Close()
+			for k, v := range want {
+				if got := resp.Header.Get(k); got != v {
+					t.Errorf("%s = %q, want %q", k, got, v)
+				}
+			}
+		})
+	}
+}

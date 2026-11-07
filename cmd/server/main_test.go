@@ -47,6 +47,23 @@ func TestServerBinary(t *testing.T) {
 	base := "http://" + addr
 	waitHealthy(t, base, exited)
 
+	// The same binary serves the browser game. The request closes its
+	// connection: reusing it lets the client leave a spare connection open,
+	// and the shutdown check below would wait for it.
+	req, err := http.NewRequest("GET", base+"/", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	req.Close = true
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp.Body.Close()
+	if ct := resp.Header.Get("Content-Type"); resp.StatusCode != http.StatusOK || !strings.HasPrefix(ct, "text/html") {
+		t.Errorf("GET /: status %d, Content-Type %q", resp.StatusCode, ct)
+	}
+
 	// Solve every claim with a proving clue and add up the points.
 	c, err := detective.Load(cases.FS, "lost-shell.json")
 	if err != nil {

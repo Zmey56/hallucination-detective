@@ -1,4 +1,4 @@
-// Command server serves one detective case as a JSON API.
+// Command server serves one detective case as a JSON API and the browser game.
 package main
 
 import (
