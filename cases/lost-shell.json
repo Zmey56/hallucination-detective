@@ -5,7 +5,7 @@
   "clues": [
     { "id": "clue-photo", "title": "Beach camera photo", "text": "Photo taken at 7:00 in the morning. The shell is next to the big rock." },
     { "id": "clue-map", "title": "Beach map", "text": "The beach has a big rock, a pier and a tide pool. There is no lighthouse." },
-    { "id": "clue-tracks", "title": "Tracks in the sand", "text": "Small tracks go from the big rock to the water. Each track has three thin toes. Sandpipers have three thin toes. Gulls have webbed feet." },
+    { "id": "clue-tracks", "title": "Tracks in the sand", "text": "Small tracks go from the big rock to the water. Each track has three thin toes. Only two kinds of birds live on this beach: gulls and sandpipers. Gulls have webbed feet. Sandpipers have three thin toes." },
     { "id": "clue-tide", "title": "Tide chart", "text": "Low tide at 6:00. High tide at 12:00." }
   ],
   "claims": [

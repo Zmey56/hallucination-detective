@@ -37,8 +37,7 @@ func do(t *testing.T, ts *httptest.Server, method, path, body string) (int, stri
 		t.Fatal(err)
 	}
 	defer resp.Body.Close()
-	// The mux writes its own plain-text 405 reply; every other response is JSON.
-	if ct := resp.Header.Get("Content-Type"); resp.StatusCode != http.StatusMethodNotAllowed && ct != "application/json" {
+	if ct := resp.Header.Get("Content-Type"); ct != "application/json" {
 		t.Errorf("%s %s: Content-Type = %q", method, path, ct)
 	}
 	b, err := io.ReadAll(resp.Body)
@@ -211,7 +210,7 @@ func TestRoutes(t *testing.T) {
 		{"verdict trailing spaces too big", "POST", "/api/claims/claim-time/verdict",
 			`{"verdict":"mistake","evidence":"clue-photo"}` + strings.Repeat(" ", 5000), 413, `"error"`},
 		{"unknown api path", "GET", "/api/nope", "", 404, `"error":"not found"`},
-		{"wrong method", "DELETE", "/api/case", "", 405, ""},
+		{"wrong method", "DELETE", "/api/case", "", 405, `"error":"method not allowed"`},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -221,6 +220,55 @@ func TestRoutes(t *testing.T) {
 			}
 			if !strings.Contains(body, tt.want) {
 				t.Errorf("body = %s, want it to contain %s", body, tt.want)
+			}
+		})
+	}
+}
+
+// Routing errors from the mux must be JSON too, and keep the Allow header.
+// Paths outside the API keep the mux's normal plain-text replies.
+func TestRoutingErrorsAreJSON(t *testing.T) {
+	_, ts := setup(t)
+	tests := []struct {
+		method, path string
+		status       int
+		contentType  string
+		body         string
+		allow        string // must be contained in the Allow header
+	}{
+		{"POST", "/api/nope", 404, "application/json", `{"error":"not found"}`, ""},
+		{"GET", "/api/nope", 404, "application/json", `{"error":"not found"}`, ""},
+		{"GET", "/api/claims/claim-time/verdict", 405, "application/json", `{"error":"method not allowed"}`, "POST"},
+		{"DELETE", "/api/case", 405, "application/json", `{"error":"method not allowed"}`, "GET"},
+		{"POST", "/healthz", 405, "application/json", `{"error":"method not allowed"}`, "GET"},
+		{"GET", "/nope", 404, "text/plain; charset=utf-8", "404 page not found", ""},
+	}
+	for _, tt := range tests {
+		t.Run(tt.method+" "+tt.path, func(t *testing.T) {
+			req, err := http.NewRequest(tt.method, ts.URL+tt.path, nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			resp, err := ts.Client().Do(req)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer resp.Body.Close()
+			b, err := io.ReadAll(resp.Body)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if resp.StatusCode != tt.status {
+				t.Errorf("status = %d, want %d", resp.StatusCode, tt.status)
+			}
+			if ct := resp.Header.Get("Content-Type"); ct != tt.contentType {
+				t.Errorf("Content-Type = %q, want %q", ct, tt.contentType)
+			}
+			if got := strings.TrimSpace(string(b)); got != tt.body {
+				t.Errorf("body = %q, want %q", got, tt.body)
+			}
+			if allow := resp.Header.Get("Allow"); !strings.Contains(allow, tt.allow) {
+				t.Errorf("Allow = %q, want it to contain %q", allow, tt.allow)
 			}
 		})
 	}

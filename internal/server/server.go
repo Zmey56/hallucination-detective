@@ -13,6 +13,7 @@ import (
 	"io"
 	"net/http"
 	"strconv"
+	"strings"
 
 	"github.com/Zmey56/hallucination-detective/detective"
 )
@@ -69,12 +70,7 @@ func New(c *detective.Case) http.Handler {
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 	})
-	// Unknown API paths get a JSON 404. The pattern is GET-only, so a wrong
-	// method on a known route still gets the mux's own plain-text 405.
-	mux.HandleFunc("GET /api/", func(w http.ResponseWriter, r *http.Request) {
-		writeError(w, http.StatusNotFound, "not found")
-	})
-	return mux
+	return jsonErrors(mux)
 }
 
 func (s *server) getCase(w http.ResponseWriter, r *http.Request) {
@@ -128,6 +124,54 @@ func (s *server) postVerdict(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, verdictResponse{
 		Result: out.Result, Points: out.Points, Feedback: out.Feedback, Explain: out.Explain,
 	})
+}
+
+// jsonErrors turns the mux's plain-text 404 and 405 replies into JSON, so
+// all API errors look the same. Only /api/ and /healthz are touched, so other
+// pages served from the same mux later keep the normal replies.
+func jsonErrors(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if !strings.HasPrefix(r.URL.Path, "/api/") && r.URL.Path != "/healthz" {
+			next.ServeHTTP(w, r)
+			return
+		}
+		next.ServeHTTP(&jsonErrorWriter{ResponseWriter: w}, r)
+	})
+}
+
+var routingErrors = map[int]string{
+	http.StatusNotFound:         "not found",
+	http.StatusMethodNotAllowed: "method not allowed",
+}
+
+// jsonErrorWriter replaces a non-JSON 404 or 405 with a JSON error.
+// Headers set before WriteHeader, such as Allow, are kept.
+type jsonErrorWriter struct {
+	http.ResponseWriter
+	replaced bool // the JSON error is written; drop the mux's own text
+}
+
+func (w *jsonErrorWriter) WriteHeader(status int) {
+	msg, ok := routingErrors[status]
+	if !ok || w.Header().Get("Content-Type") == "application/json" {
+		w.ResponseWriter.WriteHeader(status)
+		return
+	}
+	w.replaced = true
+	w.Header().Del("Content-Length")
+	writeError(w.ResponseWriter, status, msg)
+}
+
+func (w *jsonErrorWriter) Write(b []byte) (int, error) {
+	if w.replaced {
+		return len(b), nil
+	}
+	return w.ResponseWriter.Write(b)
+}
+
+// Unwrap lets http.ResponseController reach the real writer.
+func (w *jsonErrorWriter) Unwrap() http.ResponseWriter {
+	return w.ResponseWriter
 }
 
 // decodeBody reads exactly one JSON object from a body of at most 4 KB.

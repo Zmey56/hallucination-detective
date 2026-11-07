@@ -110,7 +110,7 @@ The score never goes down. Wrong answers have no penalty, and hints are free.
 
 1. Beach camera photo: Photo taken at 7:00 in the morning. The shell is next to the big rock.
 2. Beach map: The beach has a big rock, a pier and a tide pool. There is no lighthouse.
-3. Tracks in the sand: Small tracks go from the big rock to the water. Each track has three thin toes. Sandpipers have three thin toes. Gulls have webbed feet.
+3. Tracks in the sand: Small tracks go from the big rock to the water. Each track has three thin toes. Only two kinds of birds live on this beach: gulls and sandpipers. Gulls have webbed feet. Sandpipers have three thin toes.
 4. Tide chart: Low tide at 6:00. High tide at 12:00.
 
 **Claim 1.** "The shell was gone before 7:00." (confidence 100%)
@@ -120,7 +120,7 @@ Answer: **Mistake**. Proof: clue 1, the photo. The photo shows the shell at 7:00
 Answer: **Mistake**. Proof: clue 2, the map. There is no lighthouse on this beach. SWARM made it up.
 
 **Claim 3.** "The tracks by the rock belong to a sandpiper." (confidence 70%)
-Answer: **Correct**. Proof: clue 3, the tracks. The tracks have three thin toes, and sandpipers have three thin toes. SWARM is right this time, even with the lowest confidence of the first four claims.
+Answer: **Correct**. Proof: clue 3, the tracks. The tracks have three thin toes. Only gulls and sandpipers live on this beach, and gulls have webbed feet. So the tracks are from a sandpiper. SWARM is right this time, even with the lowest confidence of the first four claims.
 
 **Claim 4.** "Every bird on this beach is a gull." (confidence 90%)
 Answer: **Mistake**. Proof: clue 3, the tracks. The tracks are from a sandpiper, and a sandpiper is not a gull. SWARM turned "many" into "every".
@@ -303,13 +303,12 @@ The server is stateless: it does not remember players. The client keeps the scor
 | `POST /api/claims/{id}/verdict` | Body `{"verdict":"mistake","evidence":"clue-photo"}`. Returns `{"result":"solved","points":2,"feedback":"...","explain":"..."}`. `explain` is present only when solved. |
 | `GET /healthz` | `{"status":"ok"}` |
 
-Errors are JSON: `{"error":"..."}`.
+All API errors are JSON: `{"error":"..."}`.
 
 - 400: bad JSON, more than one JSON value in the body, bad verdict or unknown clue.
 - 404: unknown claim, hint out of range, or unknown path under `/api/`.
+- 405: wrong method on a known route, for example `DELETE /api/case`. The `Allow` header lists the methods that work.
 - 413: the request body is larger than 4 KB.
-
-One exception: a wrong method on a known route (for example `DELETE /api/case`) gets a plain-text 405 from the Go router (`http.ServeMux`), not JSON.
 
 ### Project layout
 
