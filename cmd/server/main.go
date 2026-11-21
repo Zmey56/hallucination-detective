@@ -23,10 +23,19 @@ func main() {
 	flag.Parse()
 
 	log := slog.New(slog.NewTextHandler(os.Stderr, nil))
-	if err := run(*addr, *caseName, log); err != nil {
+	if err := run(listenAddr(*addr, os.Getenv("PORT")), *caseName, log); err != nil {
 		log.Error("server stopped", "err", err)
 		os.Exit(1)
 	}
+}
+
+// listenAddr returns the address to listen on. A PORT environment variable,
+// as set by Cloud Run and similar hosts, wins over the -addr flag.
+func listenAddr(flagAddr, port string) string {
+	if port != "" {
+		return ":" + port
+	}
+	return flagAddr
 }
 
 func run(addr, caseName string, log *slog.Logger) error {

@@ -121,6 +121,12 @@ Run the server. It serves the browser game at http://localhost:8080 and the JSON
 go run ./cmd/server
 ```
 
+The `-addr` flag sets the address (default `:8080`). If the `PORT` environment variable is set, the server listens on that port instead and ignores `-addr`. Hosts such as Google Cloud Run set `PORT` for you:
+
+```bash
+PORT=3000 go run ./cmd/server
+```
+
 The browser game is three plain files in `web/` (HTML, CSS and JavaScript, no framework and no build step). They are embedded in the server binary. The page uses only the public API, keeps the score in memory and loads nothing from other sites. Every response has the headers `Content-Security-Policy: default-src 'self'`, `X-Content-Type-Options: nosniff` and `Referrer-Policy: no-referrer`.
 
 #### Terminal game
@@ -325,6 +331,7 @@ hallucination-detective/
 │   │       └── full_game.golden
 │   └── server/
 │       ├── main.go           # HTTP server entry point
+│       ├── addr_test.go      # PORT environment variable vs. -addr flag
 │       └── main_test.go      # integration test of the real binary
 ├── web/
 │   ├── embed.go              # package web: embeds the browser game
