@@ -24,7 +24,7 @@ The mistakes in this game are written on purpose. There is no real AI inside.
 
 ### Play in your browser
 
-Online demo link coming soon.
+Play here: https://hallucination-detective-trpojjdova-ew.a.run.app
 
 Open the link on a phone, a tablet or a laptop. There is nothing to install and nothing to sign up for. The game uses no cookies, has no ads and no tracking, and saves nothing on your device.
 
@@ -185,6 +185,34 @@ docker run --rm -p 8080:8080 hallucination-detective
 ```
 
 The Makefile has short names for these commands: `make test`, `make vet`, `make fmt`, `make play`, `make serve`, `make docker`, `make integration`, `make fuzz`, `make golden`.
+
+### Deploy your own copy
+
+The online demo runs on Google Cloud Run. To deploy your own copy you need a Google Cloud project with billing enabled and the `gcloud` CLI. Enable the APIs once:
+
+```bash
+gcloud services enable run.googleapis.com cloudbuild.googleapis.com artifactregistry.googleapis.com
+```
+
+Then deploy from the project folder. Cloud Build builds the image from the `Dockerfile`:
+
+```bash
+gcloud run deploy hallucination-detective \
+  --source . \
+  --region europe-west1 \
+  --allow-unauthenticated \
+  --min-instances 0 \
+  --max-instances 2 \
+  --concurrency 80 \
+  --cpu 1 --memory 256Mi \
+  --timeout 30s
+```
+
+`--max-instances 2` is the cost limit: Cloud Run never starts more than two copies of the server. `--min-instances 0` means no instance runs, and nothing is billed for compute, when nobody plays. The first request after a quiet period waits for a new instance to start. Cloud Run sets the `PORT` environment variable and the server listens on it.
+
+In a new project the first deploy can fail with `PERMISSION_DENIED` for the build service account. Wait a minute and run the command again.
+
+Cloud Run keeps the path `/healthz` for itself, so `/healthz` on the public URL returns a Google 404 page and does not reach the server. Use `/api/case` to check that the service is up.
 
 ### How it works
 
